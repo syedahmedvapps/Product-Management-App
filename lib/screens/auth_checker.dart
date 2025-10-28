@@ -10,19 +10,25 @@ class AuthChecker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Get.put(AuthController());
+    // Initialize controllers (without permanent)
+    final AuthController authController = Get.put(AuthController());
     Get.put(ProductController());
 
-    return GetX<AuthController>(
-      builder: (controller) {
-        if (controller.user == null && controller.isLoggedIn == false) {
-          return LoginScreen();
-        } else if (controller.isLoggedIn) {
-          return HomeScreen();
-        } else {
-          return LoginScreen();
-        }
-      },
-    );
+    return Obx(() {
+      // Handle loading state first (Firebase takes a moment to check user)
+      if (authController.user == null && !authController.isChecking.value) {
+        return LoginScreen();
+      } 
+      if (authController.isChecking.value) {
+        // Small loading indicator while Firebase finishes checking
+        return const Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(),
+          ),
+        );
+      } 
+      // Logged in
+      return HomeScreen();
+    });
   }
 }

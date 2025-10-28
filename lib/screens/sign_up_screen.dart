@@ -74,56 +74,67 @@ class SignupScreen extends StatelessWidget {
               ),
               const SizedBox(height: 32),
               
-              ElevatedButton(
-                onPressed: () {
-                  if (emailController.text.isEmpty || 
-                      passwordController.text.isEmpty ||
-                      confirmPasswordController.text.isEmpty) {
-                    Get.snackbar(
-                      'Error',
-                      'Please fill in all fields',
-                      backgroundColor: AppColors.error,
-                      colorText: AppColors.textPrimary,
-                      snackPosition: SnackPosition.BOTTOM,
-                    );
-                    return;
-                  }
-                  
-                  if (passwordController.text != confirmPasswordController.text) {
-                    Get.snackbar(
-                      'Error',
-                      'Passwords do not match',
-                      backgroundColor: AppColors.error,
-                      colorText: AppColors.textPrimary,
-                      snackPosition: SnackPosition.BOTTOM,
-                    );
-                    return;
-                  }
-                  
-                  if (passwordController.text.length < 6) {
-                    Get.snackbar(
-                      'Error',
-                      'Password must be at least 6 characters',
-                      backgroundColor: AppColors.error,
-                      colorText: AppColors.textPrimary,
-                      snackPosition: SnackPosition.BOTTOM,
-                    );
-                    return;
-                  }
-                  
-                  authController.signUp(
-                    emailController.text,
-                    passwordController.text,
-                  );
-                },
-                child: const Text(
-                  'SIGN UP',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+              Obx(() => ElevatedButton(
+                onPressed: authController.isLoading.value
+                    ? null
+                    : () {
+                        if (emailController.text.isEmpty ||
+                            passwordController.text.isEmpty ||
+                            confirmPasswordController.text.isEmpty) {
+                          Get.snackbar(
+                            'Error',
+                            'Please fill in all fields',
+                            backgroundColor: AppColors.error,
+                            colorText: AppColors.textPrimary,
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                          return;
+                        }
+
+                        if (passwordController.text != confirmPasswordController.text) {
+                          Get.snackbar(
+                            'Error',
+                            'Passwords do not match',
+                            backgroundColor: AppColors.error,
+                            colorText: AppColors.textPrimary,
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                          return;
+                        }
+
+                        if (passwordController.text.length < 6) {
+                          Get.snackbar(
+                            'Error',
+                            'Password must be at least 6 characters',
+                            backgroundColor: AppColors.error,
+                            colorText: AppColors.textPrimary,
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                          return;
+                        }
+
+                        authController.signUp(
+                          emailController.text.trim(),
+                          passwordController.text.trim(),
+                        );
+                      },
+                child: authController.isLoading.value
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.5,
+                        ),
+                      )
+                    : const Text(
+                        'SIGN UP',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+              ),),
               const SizedBox(height: 16),
               
               Row(

@@ -5,82 +5,95 @@ import 'package:product_management_app/utils/colors.dart';
 
 class AuthController extends GetxController {
   final AuthService _authService = AuthService();
-  final Rx<User?> _user = Rx<User?>(null);
-  
-  // Getters
-  User? get user => _user.value;
-  bool get isLoggedIn => _user.value != null;
+  final RxBool isLoading = false.obs;
+  final RxBool isChecking = true.obs;
+
+  User? get user => AuthService().currentUser;
+  bool get isLoggedIn => AuthService().currentUser != null;
 
   @override
   void onInit() {
     super.onInit();
-    // Listen to auth state changes
-    _user.bindStream(_authService.authStateChanges);
+  _authService.authStateChanges.listen((User? u) {
+      isChecking.value = false; 
+    });
   }
 
-  // Sign up method
   Future<void> signUp(String email, String password) async {
-    String? error = await _authService.signUp(email, password);
-    if (error != null) {
-      Get.snackbar(
-        'Sign Up Failed',
-        error,
-        backgroundColor: AppColors.error,
-        colorText: AppColors.textPrimary,
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } else {
-      Get.offAllNamed('/home');
+    try {
+      isLoading.value = true;
+      String? error = await _authService.signUp(email, password);
+
+      if (error != null) {
+        Get.snackbar(
+          'Sign Up Failed',
+          error,
+          backgroundColor: AppColors.error,
+          colorText: AppColors.textPrimary,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      } else {
+        Get.offAllNamed('/home');
+        Get.snackbar(
+          'Success',
+          'Account created successfully!',
+          backgroundColor: AppColors.success,
+          colorText: AppColors.textPrimary,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> signIn(String email, String password) async {
+    try {
+      isLoading.value = true; // start loader
+      String? error = await _authService.signIn(email, password);
+
+      if (error != null) {
+        Get.snackbar(
+          'Login Failed',
+          error,
+          backgroundColor: AppColors.error,
+          colorText: AppColors.textPrimary,
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      } else {
+        Get.offAllNamed('/home');
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void resetPassword(String email) async {
+    try {
+      isLoading.value = true;
+
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
       Get.snackbar(
         'Success',
-        'Account created successfully!',
+        'Reset link sent to $email',
         backgroundColor: AppColors.success,
         colorText: AppColors.textPrimary,
         snackPosition: SnackPosition.BOTTOM,
       );
-    }
-  }
-
-  // Sign in method
-  Future<void> signIn(String email, String password) async {
-    String? error = await _authService.signIn(email, password);
-    if (error != null) {
-      Get.snackbar(
-        'Login Failed',
-        error,
-        backgroundColor: AppColors.error,
-        colorText: AppColors.textPrimary,
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } else {
-      Get.offAllNamed('/home');
-    }
-  }
-
-  // Reset password method
-  Future<void> resetPassword(String email) async {
-    String? error = await _authService.resetPassword(email);
-    if (error != null) {
+    } catch (e) {
       Get.snackbar(
         'Error',
-        error,
+        e.toString(),
         backgroundColor: AppColors.error,
         colorText: AppColors.textPrimary,
         snackPosition: SnackPosition.BOTTOM,
       );
-    } else {
-      Get.back();
-      Get.snackbar(
-        'Success',
-        'Password reset email sent!',
-        backgroundColor: AppColors.success,
-        colorText: AppColors.textPrimary,
-        snackPosition: SnackPosition.BOTTOM,
-      );
+    } finally {
+      isLoading.value = false;
     }
   }
 
-  // Sign out method
   Future<void> signOut() async {
     await _authService.signOut();
     Get.offAllNamed('/login');

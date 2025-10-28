@@ -131,9 +131,9 @@ class ProductDetailScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      '\${product.price.toStringAsFixed(2)}',
-                      style: TextStyle(
+                     Text(
+                      '\$${product.price.toStringAsFixed(2)}',
+                      style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF1DB954),

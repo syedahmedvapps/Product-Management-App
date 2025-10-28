@@ -24,45 +24,35 @@ class ForgotPasswordScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 24),
-              
-              const Icon(
-                Icons.lock_reset,
-                size: 80,
-                color: AppColors.spotifyGreen,
-              ),
-              const SizedBox(height: 24),
-              
               const Text(
                 'Forgot Password?',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: Colors.white,
                 ),
               ),
               const SizedBox(height: 12),
-              
-              const Text(
+              Text(
                 'Enter your email address and we\'ll send you a link to reset your password.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 16,
-                  color: AppColors.textSecondary,
+                  color: Colors.grey[400],
                 ),
               ),
               const SizedBox(height: 40),
-              
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
                   labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined, color: AppColors.spotifyGreen),
+                  prefixIcon:
+                      Icon(Icons.email_outlined, color: Color(0xFF1DB954)),
                 ),
               ),
               const SizedBox(height: 32),
-              
               ElevatedButton(
                 onPressed: () {
                   if (emailController.text.isEmpty) {
@@ -75,84 +65,29 @@ class ForgotPasswordScreen extends StatelessWidget {
                     );
                     return;
                   }
-                  
+
                   authController.resetPassword(emailController.text);
                 },
-                child: const Text(
-                  'SEND RESET LINK',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: Obx(() {
+                  return authController.isLoading.value
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'SEND RESET LINK',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        );
+                }),
               ),
               const SizedBox(height: 16),
-              
-              TextButton(
-                onPressed: () => Get.back(),
-                child: const Text(
-                  'Back to Login',
-                  style: TextStyle(color: AppColors.spotifyGreen),
-                ),
-              ),
-              const SizedBox(height: 24),
-              
-              const Text(
-                'Forgot Password?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 12),
-              
-              Text(
-                'Enter your email address and we\'ll send you a link to reset your password.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey[400],
-                ),
-              ),
-              const SizedBox(height: 40),
-              
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined, color: Color(0xFF1DB954)),
-                ),
-              ),
-              const SizedBox(height: 32),
-              
-              ElevatedButton(
-                onPressed: () {
-                  if (emailController.text.isEmpty) {
-                    Get.snackbar(
-                      'Error',
-                      'Please enter your email',
-                      backgroundColor: Colors.red,
-                      colorText: Colors.white,
-                      snackPosition: SnackPosition.BOTTOM,
-                    );
-                    return;
-                  }
-                  
-                  authController.resetPassword(emailController.text);
-                },
-                child: const Text(
-                  'SEND RESET LINK',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              
               TextButton(
                 onPressed: () => Get.back(),
                 child: const Text(

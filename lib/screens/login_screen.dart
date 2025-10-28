@@ -20,14 +20,12 @@ class LoginScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 60),
-              
               const Icon(
                 Icons.inventory_2_rounded,
                 size: 80,
                 color: AppColors.spotifyGreen,
               ),
               const SizedBox(height: 16),
-              
               const Text(
                 'Product Manager',
                 textAlign: TextAlign.center,
@@ -38,7 +36,6 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              
               const Text(
                 'Login to your account',
                 textAlign: TextAlign.center,
@@ -48,27 +45,26 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 48),
-              
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
                   labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined, color: AppColors.spotifyGreen),
+                  prefixIcon:
+                      Icon(Icons.email_outlined, color: AppColors.spotifyGreen),
                 ),
               ),
               const SizedBox(height: 16),
-              
               TextField(
                 controller: passwordController,
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: 'Password',
-                  prefixIcon: Icon(Icons.lock_outline, color: AppColors.spotifyGreen),
+                  prefixIcon:
+                      Icon(Icons.lock_outline, color: AppColors.spotifyGreen),
                 ),
               ),
               const SizedBox(height: 8),
-              
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
@@ -80,35 +76,44 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              
-              ElevatedButton(
-                onPressed: () {
-                  if (emailController.text.isEmpty || 
-                      passwordController.text.isEmpty) {
-                    Get.snackbar(
-                      'Error',
-                      'Please fill in all fields',
-                      backgroundColor: AppColors.error,
-                      colorText: AppColors.textPrimary,
-                      snackPosition: SnackPosition.BOTTOM,
-                    );
-                    return;
-                  }
-                  authController.signIn(
-                    emailController.text,
-                    passwordController.text,
-                  );
-                },
-                child: const Text(
-                  'LOGIN',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+              Obx(() => ElevatedButton(
+                    onPressed: authController.isLoading.value
+                        ? null
+                        : () {
+                            if (emailController.text.isEmpty ||
+                                passwordController.text.isEmpty) {
+                              Get.snackbar(
+                                'Error',
+                                'Please fill in all fields',
+                                backgroundColor: AppColors.error,
+                                colorText: AppColors.textPrimary,
+                                snackPosition: SnackPosition.BOTTOM,
+                              );
+                              return;
+                            }
+                            authController.signIn(
+                              emailController.text,
+                              passwordController.text,
+                            );
+                          },
+                    child: authController.isLoading.value
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
+                        : const Text(
+                            'LOGIN',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  )),
               const SizedBox(height: 16),
-              
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
