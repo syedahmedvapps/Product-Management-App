@@ -16,11 +16,28 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final ProductController productController = Get.put(ProductController());
   final AuthController authController = Get.find<AuthController>();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     if (authController.isLoggedIn) {
+      productController.loadProducts();
+    }
+    
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
       productController.loadProducts();
     }
   }
@@ -44,9 +61,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: const Text('Cancel'),
                     ),
                     TextButton(
-                      onPressed: () {
+                      onPressed: () async{
                         Get.back();
-                        authController.signOut();
+                        Get.delete<ProductController>();
+                       await authController.signOut();
                       },
                       child: const Text(
                         'Logout',
@@ -112,22 +130,35 @@ class _HomeScreenState extends State<HomeScreen> {
         return RefreshIndicator(
           color: AppColors.spotifyGreen,
           onRefresh: () async {
-            productController.loadProducts();
-            await Future.delayed(const Duration(milliseconds: 500));
+            await productController.loadProducts(refresh: true);
           },
-          child: GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.72,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-            ),
-            itemCount: productController.products.length,
-            itemBuilder: (context, index) {
-              Product product = productController.products[index];
-              return ProductCard(product: product);
-            },
+          child: Column(
+            children: [
+              Expanded(
+                child: GridView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.72,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                  ),
+                  itemCount: productController.products.length,
+                  itemBuilder: (context, index) {
+                    Product product = productController.products[index];
+                    return ProductCard(product: product);
+                  },
+                ),
+              ),
+              if (productController.isLoadingMore.value)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  child: const CircularProgressIndicator(
+                    color: AppColors.spotifyGreen,
+                  ),
+                ),
+            ],
           ),
         );
       }),

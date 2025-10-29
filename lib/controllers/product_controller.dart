@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:product_management_app/controllers/auth_controller.dart';
 import 'package:product_management_app/models/product.dart';
@@ -15,11 +16,16 @@ class ProductController extends GetxController {
 
   final RxList<Product> products = <Product>[].obs;
   final RxBool isLoading = false.obs;
+  final RxBool isLoadingMore = false.obs;
+  final RxBool hasMoreProducts = true.obs;
   final RxBool isUploading = false.obs;
   final RxDouble uploadProgress = 0.0.obs;
   final Rx<Product?> currentProduct = Rx<Product?>(null);
   final Rx<File?> selectedImage = Rx<File?>(null);
   final RxString searchQuery = ''.obs;
+  
+  DocumentSnapshot? _lastDocument;
+  final int _pageSize = 8;
 
   @override
   void onInit() {
@@ -29,21 +35,63 @@ class ProductController extends GetxController {
     }
   }
 
-  void loadProducts() {
+  Future<void> loadProducts({bool refresh = false}) async {
     if (_authController.user == null) return;
+    
+    if (refresh) {
+      _lastDocument = null;
+      hasMoreProducts.value = true;
+      products.clear();
+    }
 
-    isLoading.value = true;
+    if (!hasMoreProducts.value) return;
+    if (isLoading.value || isLoadingMore.value) return;
 
-    _productService.getProductsStream(_authController.user!.uid).listen(
-      (productList) {
-        products.value = productList;
-        isLoading.value = false;
-      },
-      onError: (error) {
-        isLoading.value = false;
-        log("Error loading products: $error");
-      },
-    );
+    if (products.isEmpty) {
+      isLoading.value = true;
+    } else {
+      isLoadingMore.value = true;
+    }
+
+    try {
+      List<Product> newProducts = await _productService.getPaginatedProducts(
+        _authController.user!.uid,
+        limit: _pageSize,
+        lastDocument: _lastDocument,
+      );
+
+      if (newProducts.isNotEmpty) {
+        _lastDocument = await _getLastDocument(newProducts.last.id);
+        products.addAll(newProducts);
+      }
+
+      if (newProducts.length < _pageSize) {
+        hasMoreProducts.value = false;
+      }
+    } catch (e) {
+      log("Error loading products: $e");
+      Get.snackbar(
+        'Error',
+        'Failed to load products',
+        backgroundColor: AppColors.error,
+        colorText: AppColors.textPrimary,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+      isLoadingMore.value = false;
+    }
+  }
+
+  Future<DocumentSnapshot?> _getLastDocument(String productId) async {
+    try {
+      return await FirebaseFirestore.instance
+          .collection('products')
+          .doc(productId)
+          .get();
+    } catch (e) {
+      return null;
+    }
   }
 
   Future<void> pickImageFromGallery() async {
@@ -128,6 +176,7 @@ class ProductController extends GetxController {
       } else {
         selectedImage.value = null;
         uploadProgress.value = 0.0;
+        await loadProducts(refresh: true);
         Get.back();
         Get.snackbar(
           'Success',
@@ -231,6 +280,7 @@ class ProductController extends GetxController {
         snackPosition: SnackPosition.BOTTOM,
       );
     } else {
+      products.removeWhere((p) => p.id == productId);
       Get.back();
       Get.snackbar(
         'Success',
@@ -246,29 +296,6 @@ class ProductController extends GetxController {
     currentProduct.value = product;
   }
 
-  void searchProducts(String query) {
-    searchQuery.value = query;
-    if (_authController.user == null) return;
 
-    _productService
-        .searchProducts(_authController.user!.uid, query)
-        .listen((productList) {
-      products.value = productList;
-    });
-  }
-
-  void filterByCategory(String category) {
-    if (_authController.user == null) return;
-
-    _productService
-        .getProductsByCategory(_authController.user!.uid, category)
-        .listen((productList) {
-      products.value = productList;
-    });
-  }
-
-  void resetFilters() {
-    searchQuery.value = '';
-    loadProducts();
-  }
+  
 }

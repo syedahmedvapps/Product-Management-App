@@ -64,7 +64,7 @@ class ProductService {
 
   Future<List<Product>> getPaginatedProducts(
     String userId, {
-    int limit = 20,
+    int limit = 8,
     DocumentSnapshot? lastDocument,
   }) async {
     try {
