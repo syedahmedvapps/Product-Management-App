@@ -38,7 +38,7 @@ class AuthService {
   Future<String?> resetPassword(String email) async {
     try {
       await _auth.sendPasswordResetEmail(email: email.trim());
-      return null; // Success
+      return null; 
     } on FirebaseAuthException catch (e) {
       return e.message ?? 'An error occurred';
     } catch (e) {

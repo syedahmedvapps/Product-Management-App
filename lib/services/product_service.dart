@@ -7,28 +7,21 @@ class ProductService {
 
   Future<String?> createProduct(Product product) async {
     try {
-      await _firestore.collection(_collection).add(product.toFirestore());
-      return null; 
+      DocumentReference doc =
+          await _firestore.collection(_collection).add(product.toFirestore());
+
+      await doc.update({'id': doc.id});
+      return null;
     } catch (e) {
       return 'Failed to create product: ${e.toString()}';
     }
   }
 
-  Query getUserProducts(String userId, {int limit = 10}) {
-    return _firestore
-        .collection(_collection)
-        .where('createdBy', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
-        .limit(limit);
-  }
-
   Future<Product?> getProduct(String productId) async {
     try {
-      DocumentSnapshot doc = await _firestore
-          .collection(_collection)
-          .doc(productId)
-          .get();
-      
+      DocumentSnapshot doc =
+          await _firestore.collection(_collection).doc(productId).get();
+
       if (doc.exists) {
         return Product.fromFirestore(doc);
       }
@@ -44,7 +37,7 @@ class ProductService {
           .collection(_collection)
           .doc(productId)
           .update(product.toFirestore());
-      return null; 
+      return null;
     } catch (e) {
       return 'Failed to update product: ${e.toString()}';
     }
@@ -65,8 +58,63 @@ class ProductService {
         .where('createdBy', isEqualTo: userId)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => Product.fromFirestore(doc))
-            .toList());
+        .map((snapshot) =>
+            snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList());
+  }
+
+  Future<List<Product>> getPaginatedProducts(
+    String userId, {
+    int limit = 20,
+    DocumentSnapshot? lastDocument,
+  }) async {
+    try {
+      Query query = _firestore
+          .collection(_collection)
+          .where('createdBy', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .limit(limit);
+
+      if (lastDocument != null) {
+        query = query.startAfterDocument(lastDocument);
+      }
+
+      QuerySnapshot snapshot = await query.get();
+      return snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Stream<List<Product>> searchProducts(String userId, String searchTerm) {
+    return _firestore
+        .collection(_collection)
+        .where('createdBy', isEqualTo: userId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      List<Product> products =
+          snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList();
+
+      if (searchTerm.isEmpty) return products;
+
+      String lowerSearch = searchTerm.toLowerCase();
+      return products
+          .where((product) =>
+              product.name.toLowerCase().contains(lowerSearch) ||
+              product.category.toLowerCase().contains(lowerSearch) ||
+              product.description.toLowerCase().contains(lowerSearch))
+          .toList();
+    });
+  }
+
+  Stream<List<Product>> getProductsByCategory(String userId, String category) {
+    return _firestore
+        .collection(_collection)
+        .where('createdBy', isEqualTo: userId)
+        .where('category', isEqualTo: category)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) =>
+            snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList());
   }
 }

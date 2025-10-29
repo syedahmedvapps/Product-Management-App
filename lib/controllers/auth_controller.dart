@@ -14,8 +14,8 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-  _authService.authStateChanges.listen((User? u) {
-      isChecking.value = false; 
+    _authService.authStateChanges.listen((User? u) {
+      isChecking.value = false;
     });
   }
 
@@ -49,7 +49,7 @@ class AuthController extends GetxController {
 
   Future<void> signIn(String email, String password) async {
     try {
-      isLoading.value = true; // start loader
+      isLoading.value = true;
       String? error = await _authService.signIn(email, password);
 
       if (error != null) {
